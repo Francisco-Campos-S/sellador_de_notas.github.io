@@ -18,6 +18,39 @@
 
   function setStatus(msg){ statusEl.textContent = msg; }
 
+  async function findSignatureRowCenterY(pdfDoc, pageNumber){
+    const page = await pdfDoc.getPage(pageNumber);
+    const pageHeight = page.getViewport({ scale: 1 }).height;
+    const { items } = await page.getTextContent();
+    const percentages = items
+      .filter(item => typeof item.str === 'string'
+        && /^(?:\d+(?:[.,]\d+)?%?|%)$/.test(item.str.trim())
+        && item.transform
+        && Number.isFinite(item.transform[5])
+        && item.transform[5] < pageHeight * 0.3)
+      .map(item => ({
+        y: item.transform[5] + item.height / 2
+      }))
+      .sort((a, b) => a.y - b.y);
+    const groups = [];
+    for(const item of percentages){
+      let group = groups.find(candidate => Math.abs(candidate.y - item.y) <= 4);
+      if(!group){
+        group = { y: item.y, values: [] };
+        groups.push(group);
+      }
+      group.values.push(item.y);
+    }
+    const signatureRow = groups
+      .filter(group => group.values.length >= 3)
+      .sort((a, b) => a.y - b.y)[0];
+    if(!signatureRow){
+      throw new Error(`No se encontró la fila de firmas en la página ${pageNumber}.`);
+    }
+    const rowValues = signatureRow.values.sort((a, b) => a - b);
+    return rowValues[Math.floor(rowValues.length / 2)];
+  }
+
   // Cuando el usuario selecciona archivo, iniciar sellado automáticamente
   if(pdfFileEl){
     pdfFileEl.addEventListener('change', (e)=>{
@@ -94,7 +127,17 @@
       console.log('PDF leído en bytes, tamaño:', pdfBytes && pdfBytes.byteLength);
       const pdfDoc = await PDFDocument.load(pdfBytes);
       const is2026Report = /2026/i.test(pdfFile.name);
-      const signatureRowCenterY = 107;
+      let textPdfDoc = null;
+      if(is2026Report){
+        if(!window.pdfjsLib){
+          throw new Error('No se pudo cargar el lector de texto PDF necesario para ubicar la fila de firmas.');
+        }
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        textPdfDoc = await window.pdfjsLib.getDocument({
+          data: new Uint8Array(pdfBytes.slice(0))
+        }).promise;
+      }
       const defaultMarginRight = 24; // distancia desde el borde derecho
       const defaultMarginBottom = 36; // distancia desde el borde inferior (evita el número de página)
       const extraDownShiftCm = 0.2; // centímetros
@@ -224,6 +267,10 @@
 
       for(const page of targetPages){
         const { width, height } = page.getSize();
+        const pageNumber = pages.indexOf(page) + 1;
+        const signatureRowCenterY = is2026Report
+          ? await findSignatureRowCenterY(textPdfDoc, pageNumber)
+          : 107;
 
         if(stampImageEmbedded){
           const imgWidth = stampImageEmbedded.width;
