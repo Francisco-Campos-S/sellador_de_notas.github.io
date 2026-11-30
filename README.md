@@ -1,25 +1,16 @@
-# Sellador de PDFs (esquina inferior derecha)
+# Sellador de PDFs
 
-Página estática que permite subir un PDF y aplicar un sello en la esquina inferior derecha. El proceso se realiza completamente en el navegador usando `pdf-lib`.
+Página estática para aplicar el sello del centro educativo y la firma de director(a) a informes PDF. El procesamiento se realiza en el navegador usando `pdf-lib`; los archivos no se suben a ningún servidor.
 
-Uso rápido:
+## Uso
 
-1. Abre `index.html` en tu navegador (doble clic o arrastra al navegador), o despliega el repositorio en GitHub Pages.
-2. Selecciona el PDF que quieres sellar.
-3. No hace falta configurar nada más: el sello oficial `SELLO.jpeg` incluido en el repositorio se usa automáticamente y el script aplica el sello en la esquina inferior derecha de la última página.
-5. Pulsa `Sellar y descargar PDF` — el archivo sellado se descargará localmente.
+1. Abre `index.html` o la página publicada en GitHub Pages.
+2. Selecciona el PDF. El sellado inicia automáticamente y el resultado aparece en la vista previa para descargar o imprimir.
+3. En los archivos cuyo nombre contiene `2026`, se aplica el sello y la firma a las páginas pares (páginas 2, 4, 6, etc.), donde aparece la fila de firmas de cada estudiante. El PDF debe tener un número par de páginas.
+4. En otros PDF, el sello y la firma se aplican a todas las páginas.
 
-Notas:
-- El procesamiento ocurre en el cliente; no se sube nada a ningún servidor.
-- Si el PDF tiene muchas páginas, por defecto el sello se aplica a todas las páginas (puedes cambiar a "Solo última página").
+El sello y la firma predeterminados son `SELLO2.png` y `firmadirector.png`, ubicados en la raíz del repositorio.
 
-Desplegar en GitHub Pages:
+## GitHub Pages
 
-- Coloca el repositorio en GitHub (branch `main`).
-- Asegúrate de que `index.html`, `styles.css`, `stamp.js` y `SELLO.jpeg` estén en la raíz del branch `main`.
-- En la configuración del repositorio en GitHub, ve a **Pages** y selecciona la rama `main` y la carpeta `/ (root)` como fuente.
-- Después de unos minutos, tu sitio estará disponible en `https://<tu-usuario>.github.io/<tu-repo>/`.
-
-Consejos:
-- `SELLO.jpeg` se usará como sello por defecto si no subes una imagen desde la interfaz.
-- Puedes cambiar la opción para aplicar el sello solo en la última página o en todas las páginas, y ajustar la opacidad.
+Publica `index.html`, `styles.css`, `stamp.js`, `SELLO2.png` y `firmadirector.png` desde la rama `main` y la carpeta raíz del repositorio.

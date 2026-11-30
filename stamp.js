@@ -93,22 +93,14 @@
       const pdfBytes = await readFileAsArrayBuffer(pdfFile);
       console.log('PDF leído en bytes, tamaño:', pdfBytes && pdfBytes.byteLength);
       const pdfDoc = await PDFDocument.load(pdfBytes);
-      // Opciones por defecto: usar sello incluido `SELLO.jpeg`, aplicar a la última página,
-      // tamaño relativo y márgenes fijos.
-      // Ajustes para visibilidad del sello
-      // Aplicar a TODAS las páginas por defecto y colocar el sello en la mitad derecha
-      // con un tamaño menor (para no tapar contenido) y posición vertical relativa.
-      // Ajustes para colocar el sello en la esquina inferior derecha (debajo del encabezado "Sello del centro educativo")
+      const is2026Report = /2026/i.test(pdfFile.name);
+      const signatureRowCenterY = 107;
       const defaultMarginRight = 24; // distancia desde el borde derecho
       const defaultMarginBottom = 36; // distancia desde el borde inferior (evita el número de página)
-      // Ajuste adicional vertical: desplazamiento para bajar (hacia el borde inferior) el sello
-      // El usuario pidió '0.2 cm' — convertimos centímetros a puntos PDF (1 in = 72 pt, 1 in = 2.54 cm)
       const extraDownShiftCm = 0.2; // centímetros
       const extraDownShift = Math.round(extraDownShiftCm * 72 / 2.54); // convertir cm -> puntos (aprox 5.67 => 6)
-      // Desplazamiento horizontal adicional: mover el sello hacia la IZQUIERDA 0.5 cm
       const extraLeftShiftCm = 0.5; // centímetros
       const extraLeftShift = Math.round(extraLeftShiftCm * 72 / 2.54); // convertir cm -> puntos
-      // Desplazamiento vertical para la firma: subir 1 cm desde la posición calculada
       const signatureUpShiftCm = 1; // centímetros
       const signatureUpShift = Math.round(signatureUpShiftCm * 72 / 2.54); // convertir cm -> puntos
       const sizeFraction = 0.13; // 13% del ancho de la página por defecto (tamaño reducido)
@@ -221,10 +213,14 @@
       const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
 
       const pages = pdfDoc.getPages();
-      // Aplicar sello a todas las páginas
-      const targetPages = pages;
-      console.log('Aplicando sello en todas las páginas, total:', pages.length);
-      setStatus('Aplicando sello en todas las páginas...');
+      if(is2026Report && pages.length % 2 !== 0){
+        throw new Error('El informe 2026 debe contener dos páginas por estudiante.');
+      }
+      const targetPages = is2026Report ? pages.filter((_, index)=>index % 2 === 1) : pages;
+      console.log('Aplicando sello en páginas:', targetPages.length, 'de', pages.length);
+      setStatus(is2026Report
+        ? 'Aplicando sello y firma a la segunda página de cada estudiante...'
+        : 'Aplicando sello en todas las páginas...');
 
       for(const page of targetPages){
         const { width, height } = page.getSize();
@@ -246,39 +242,31 @@
             drawWidth = imgWidth * scale;
           }
 
-          // Posición: colocamos el sello dentro de la mitad derecha de la página
-          // (aprox debajo del encabezado "Sello del centro educativo") y centrado
-          // en esa zona para no tapar el número de página en la esquina.
-          // Colocar el sello en la esquina inferior derecha: margen fijo desde derecha e inferior
-          let x = width - drawWidth - defaultMarginRight - extraLeftShift;
+          let x = is2026Report
+            ? width * 0.865 - drawWidth / 2
+            : width - drawWidth - defaultMarginRight - extraLeftShift;
           if(x < 8) x = 8;
-          // Bajar ligeramente el sello: restamos `extraDownShift` al margen inferior
-          let y = Math.max(8, defaultMarginBottom - extraDownShift);
-          // Si hay imagen de firma, dibujarla a la izquierda del sello (ajustando separación)
+          let y = is2026Report
+            ? Math.max(8, signatureRowCenterY - drawHeight / 2)
+            : Math.max(8, defaultMarginBottom - extraDownShift);
           if(firmImageEmbedded){
             try{
-              // Colocar la firma centrada en la columna "Nombre y firma de director(a)".
-              // Ajustable: fraction del ancho donde se centra la columna (0..1)
-              // Aumentado para la columna correcta; use `signatureColumnOffsetPx` para afinaciones finas
-              const signatureColumnFraction = 0.72; // ajustar si hace falta (ej. 0.70-0.78)
-              // Mover la firma 1 cm a la izquierda: convertir cm a puntos (pt) y usar negativo
-              const signatureColumnOffsetPx = -Math.round(1 * 72 / 2.54); // -1 cm en puntos (~ -28)
-              const sigFraction = 0.18; // fracción del ancho para la firma
+              const signatureColumnFraction = is2026Report ? 0.715 : 0.72;
+              const signatureColumnOffsetPx = is2026Report ? 0 : -Math.round(1 * 72 / 2.54);
+              const sigFraction = 0.18;
               const maxSigPx = 220;
               let drawWidthSig = Math.min(maxSigPx, Math.floor(width * sigFraction));
               const sigImgW = firmImageEmbedded.width;
               const sigImgH = firmImageEmbedded.height;
               let scaleSig = drawWidthSig / sigImgW;
               let drawHeightSig = sigImgH * scaleSig;
-              // Centro de la columna donde colocar la firma
               let colCenterX = Math.floor(width * signatureColumnFraction) + signatureColumnOffsetPx;
               let xSig = colCenterX - Math.floor(drawWidthSig/2);
               if(xSig < 8) xSig = 8;
               if(xSig + drawWidthSig > width - 8) xSig = Math.max(8, width - 8 - drawWidthSig);
-              // Alineamos verticalmente con el sello (misma y)
-              // Subir la firma `signatureUpShift` puntos (1 cm) respecto a la posición base `y`
-              let ySig = y + signatureUpShift;
-              // Evitar que la firma sobresalga por arriba/abajo
+              let ySig = is2026Report
+                ? signatureRowCenterY - drawHeightSig / 2
+                : y + signatureUpShift;
               if(ySig + drawHeightSig > height - 8){ ySig = Math.max(8, height - 8 - drawHeightSig); }
               console.log('Posición firma (col) x=', xSig, 'y=', ySig, 'w=', drawWidthSig, 'h=', drawHeightSig, 'colCenter=', colCenterX);
               page.drawImage(firmImageEmbedded, { x: xSig, y: ySig, width: drawWidthSig, height: drawHeightSig });
@@ -294,10 +282,13 @@
           const approx100 = font.widthOfTextAtSize(stampText, 100) || 1;
           const fontSize = Math.max(8, Math.floor(desiredWidth * 100 / approx100));
           const textWidth = font.widthOfTextAtSize(stampText, fontSize);
-          let tx = width - textWidth - defaultMarginRight - extraLeftShift;
-          let ty = Math.max(8, defaultMarginBottom - extraDownShift);
+          let tx = is2026Report
+            ? width * 0.865 - textWidth / 2
+            : width - textWidth - defaultMarginRight - extraLeftShift;
+          let ty = is2026Report
+            ? signatureRowCenterY - fontSize * 0.35
+            : Math.max(8, defaultMarginBottom - extraDownShift);
           if(tx < 8) tx = 8;
-          // Si tenemos firma, dibujarla también cuando no exista sello principal
           if(firmImageEmbedded){
             try{
               const sigFraction = 0.18; const maxSigPx = 220;
@@ -306,11 +297,13 @@
               const sigImgH = firmImageEmbedded.height;
               let scaleSig = drawWidthSig / sigImgW;
               let drawHeightSig = sigImgH * scaleSig;
-              // colocarla a la izquierda cerca de la esquina derecha
-              let xSig = width - drawWidthSig - defaultMarginRight - extraLeftShift - 12;
+              let xSig = is2026Report
+                ? width * 0.715 - drawWidthSig / 2
+                : width - drawWidthSig - defaultMarginRight - extraLeftShift - 12;
               if(xSig < 8) xSig = 8;
-              // Mismo ajuste vertical para el fallback de texto: subir 1 cm
-              let ySig = ty + signatureUpShift;
+              let ySig = is2026Report
+                ? signatureRowCenterY - drawHeightSig / 2
+                : ty + signatureUpShift;
               page.drawImage(firmImageEmbedded, { x: xSig, y: ySig, width: drawWidthSig, height: drawHeightSig });
             }catch(e){ console.warn('Error dibujando firma en fallback de texto', e); }
           }
