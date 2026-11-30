@@ -7,7 +7,7 @@
   <link rel="icon" href="logo.png" type="image/png">
   <meta name="theme-color" content="#14532b">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <header class="app-header">
@@ -16,30 +16,32 @@
         <img src="logo.png" alt="Logo" class="brand-logo" onerror="this.style.display='none'">
         <div class="brand-text">
           <div class="brand-title">Colegio Técnico Profesional Agropecuario de Sabalito</div>
-          <div class="brand-sub">Herramienta para sellado y exportación de PDFs </div>
+          <div class="brand-sub">Sellado y exportación de informes de notas</div>
         </div>
       </div>
-        <nav class="nav-right">
-          <!-- Links removed for a cleaner interface -->
-        </nav>
     </div>
   </header>
 
   <main class="container">
     <section class="card">
       <div class="card-body">
+        <p class="eyebrow">GESTIÓN ACADÉMICA · CTP SABALITO</p>
         <h1 class="title">Sellador de notas</h1>
-        <p class="lead">Sube tu nota en PDF y el sello y la firma de director(a) se aplicarán automáticamente al cargarlo; la versión sellada y firmada se mostrará en la vista previa para descargar o imprimir.</p>
+        <p class="lead">Aplica automáticamente el sello institucional y la firma de dirección. Revisa el resultado y descárgalo o imprímelo.</p>
 
         <form id="stampForm" class="form">
           <label class="file-input">
-            <span class="file-label">Selecciona el PDF a sellar</span>
+            <span class="file-label">Selecciona el informe en PDF</span>
+            <span class="file-hint">Elige un archivo PDF desde tu dispositivo para comenzar.</span>
             <input id="pdfFile" name="pdfFile" type="file" accept="application/pdf">
           </label>
 
           <div class="actions">
-            <button id="printBtn" class="secondary" type="button">Imprimir</button>
-            <button id="clearPreview" class="secondary" type="button">Limpiar</button>
+            <span class="privacy-note"><span class="privacy-dot"></span>El archivo se procesa en este navegador.</span>
+            <div class="action-buttons">
+              <button id="printBtn" class="secondary" type="button">Imprimir</button>
+              <button id="clearPreview" class="secondary" type="button">Limpiar</button>
+            </div>
           </div>
         </form>
 
@@ -47,7 +49,10 @@
 
         <div id="pdfPreview" class="pdf-preview" style="display:none">
           <div class="preview-header">
-            <strong>Vista previa del PDF sellado</strong>
+            <div class="preview-title">
+              <strong>Vista previa</strong>
+              <span>Informe sellado y firmado</span>
+            </div>
             <div class="preview-actions">
               <a id="downloadLink" class="btn-link" href="#" download style="display:none">Descargar</a>
             </div>
